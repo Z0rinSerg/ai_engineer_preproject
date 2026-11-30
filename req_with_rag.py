@@ -40,7 +40,7 @@ USE_LOCAL_INDEX = False      # True -> загрузить индекс из INDE
 SAVE_INDEX_LOCAL = False     # True -> при построении сохранить индекс в INDEX_NAME
 
 
-def build_rag() -> RagAssistant:
+def build_rag(prn_debug: bool = False) -> RagAssistant:
     """Создаёт и подготавливает RagAssistant по текущим переключателям."""
     rag = RagAssistant(
         data_root=DATA_ROOT,
@@ -60,42 +60,52 @@ def build_rag() -> RagAssistant:
         embed_save_to_local=SAVE_EMBED_LOCAL,
         index_source="local" if USE_LOCAL_INDEX else "build",
         index_save_to_local=SAVE_INDEX_LOCAL,
+        prn_debug=prn_debug,
     )
 
-    print("=== Свойства экземпляра (кроме данных) ===")
-    for k, v in rag.show_properties().items():
-        print(f"  {k}: {v}")
-    print()
+    if prn_debug:
+        print("=== Свойства экземпляра (кроме данных) ===")
+        for k, v in rag.show_properties().items():
+            print(f"  {k}: {v}")
+        print()
 
     # Полный прогон подготовки по переключателям:
     #   чанкинг -> эмбеддинги -> индекс (build|local, с опц. сохранением)
     rag.prepare()
-    print(f"Чанков: {len(rag.chunks)} | индекс готов: {rag.index is not None}")
-    print()
+    if prn_debug:
+        print(f"Чанков: {len(rag.chunks)} | индекс готов: {rag.index is not None}")
+        print()
 
     # Демонстрация ручного сохранения/загрузки эмбеддингов (вне prepare)
     if not USE_LOCAL_INDEX:
         saved = rag.save_embeddings(EMBEDDINGS_NAME)
-        print(f"Эмбеддинги сохранены: {saved}")
+        if prn_debug:
+            print(f"Эмбеддинги сохранены: {saved}")
     else:
         loaded = rag.load_embeddings(EMBEDDINGS_NAME)
-        print(f"Эмбеддинги загружены: {loaded.shape}")
-    print()
+        if prn_debug:
+            print(f"Эмбеддинги загружены: {loaded.shape}")
+    if prn_debug:
+        print()
 
     return rag
 
 
 def main() -> None:
-    question = sys.argv[1] if len(sys.argv) > 1 else "Как сменить папку, в которой Ollama хранит модели?"
+    # Разбор флагов командной строки: --print-debug включает подробную печать
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    prn_debug = "--print-debug" in sys.argv[1:]
+    question = args[0] if args else "Как сменить папку, в которой Ollama хранит модели?"
 
-    rag = build_rag()
+    rag = build_rag(prn_debug=prn_debug)
 
-    # print("=== debug_ask (чанки + ответ) ===")
-    # rag.debug_ask(question)
-
-    print("=== search (только ответ) ===")
-    answer = rag.search(question)
-    print(answer)
+    if prn_debug:
+        print("=== debug_ask (чанки + ответ) ===")
+        rag.debug_ask(question)
+    else:
+        print("=== search (только ответ) ===")
+        answer = rag.search(question)
+        print(answer)
 
 
 if __name__ == "__main__":

@@ -96,6 +96,7 @@ class RagAssistant:
         embed_save_to_local: bool = False,
         index_source: IndexSource = "build",
         index_save_to_local: bool = False,
+        prn_debug: bool = False,
     ) -> None:
         if top_k <= 0:
             raise ValueError("top_k должен быть положительным целым")
@@ -103,6 +104,8 @@ class RagAssistant:
             raise ValueError("embed_source должен быть 'hf' или 'local'")
         if index_source not in ("build", "local"):
             raise ValueError("index_source должен быть 'build' или 'local'")
+        if not isinstance(prn_debug, bool):
+            raise ValueError("prn_debug должен быть bool")
 
         self.data_root = Path(data_root)
         self.docs_dir = self._resolve(docs_dir)
@@ -115,6 +118,7 @@ class RagAssistant:
         self.chunk_max_chars = chunk_max_chars
         self.chunk_min_chars = chunk_min_chars
         self.prompt_template = prompt_template if prompt_template is not None else DEFAULT_PROMPT_TEMPLATE
+        self.prn_debug = prn_debug
 
         self.embed_source = embed_source
         self.embed_local_path = embed_local_path
@@ -147,6 +151,11 @@ class RagAssistant:
         """Абсолютный путь к ``relative`` внутри data_root.
         Для будущих папок (например, логов) без изменения интерфейса."""
         return self._resolve(relative)
+
+    def _prn(self, *args: Any, sep: str = " ", end: str = "\n", file: Any = None) -> None:
+        """Печатает только если включён флаг prn_debug (иначе молчит)."""
+        if self.prn_debug:
+            print(*args, sep=sep, end=end, file=file)
 
     # ------------------------------------------------------------------ #
     #  Модель эмбеддера: лениво, по переключателю embed_source           #
@@ -287,7 +296,7 @@ class RagAssistant:
         "chunk_min_chars", "extensions", "index_name", "docs_dir",
         "embed_model_name", "prompt_template", "embed_source",
         "embed_local_path", "embed_save_to_local", "index_source",
-        "index_save_to_local",
+        "index_save_to_local", "prn_debug",
     }
 
     def set_properties(self, **kwargs: Any) -> Self:
@@ -307,6 +316,8 @@ class RagAssistant:
                 raise ValueError("embed_source должен быть 'hf' или 'local'")
             if key == "index_source" and value not in ("build", "local"):
                 raise ValueError("index_source должен быть 'build' или 'local'")
+            if key == "prn_debug" and not isinstance(value, bool):
+                raise ValueError("prn_debug должен быть bool")
             if key == "docs_dir":
                 value = self._resolve(value)
             if key == "extensions" and (value is None or len(value) == 0):
@@ -336,6 +347,7 @@ class RagAssistant:
             "embed_save_to_local": self.embed_save_to_local,
             "index_source": self.index_source,
             "index_save_to_local": self.index_save_to_local,
+            "prn_debug": self.prn_debug,
             "chunks_count": len(self.chunks),       # только счётчик, не сами данные
             "embeddings_ready": self.chunk_embeddings is not None,
             "index_ready": self.index is not None,
@@ -404,13 +416,13 @@ class RagAssistant:
 
     def debug_ask(self, question: str, top_k: int | None = None) -> str:
         """Показывает найденные чанки и финальный ответ - для отладки."""
-        print(f"Вопрос: {question}\n")
+        self._prn(f"Вопрос: {question}\n")
         retrieved = self.vector_search(question, top_k=top_k)
-        print("Найденные чанки:")
+        self._prn("Найденные чанки:")
         for i, r in enumerate(retrieved, 1):
-            print(f"  #{i} [{r['source']}] score={r['score']:.3f}")
-            print(f"     {r['text'][:120].strip()}...")
-        print()
+            self._prn(f"  #{i} [{r['source']}] score={r['score']:.3f}")
+            self._prn(f"     {r['text'][:120].strip()}...")
+        self._prn()
         answer = self.generate_answer(self.build_prompt(question, retrieved))
-        print(f"Ответ модели:\n{answer}\n")
+        self._prn(f"Ответ модели:\n{answer}\n")
         return answer
