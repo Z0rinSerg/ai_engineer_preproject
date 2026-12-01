@@ -23,10 +23,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 
 # data_root - внешняя папка данных. Здесь для проверки берём корень проекта,
 # чтобы docs/ (локальные .md) были доступны как docs_dir относительно data_root.
-DATA_ROOT = "/home/wirekit69/ai_engineer_preproject_DATA/"
+DATA_ROOT = "C:/Users/zorin_sv/ai_engineer_preproject_DATA"
 DOCS_DIR = "ollama_docs"                    # относительно data_root
 INDEX_NAME = "local_indexes/MY_index.faiss"   # относительно data_root
-EMBEDDINGS_NAME = "local_embeddings/chunk_embeddings.npy"  # относительно data_root
+EMBEDDINGS_NAME = "chunk_embeddings/chunk_embeddings.npy"  # относительно data_root
 LOCAL_MODEL_DIR = "local_embed_model"         # относительно data_root
 
 # Переключатели (см. параметры конструктора RagAssistant):
@@ -34,9 +34,9 @@ LOCAL_MODEL_DIR = "local_embed_model"         # относительно data_ro
 # - embed_save_to_local: при "hf" сохранить скачанную модель локально
 # - index_source: "build" (построить из чанков) | "local" (загрузить из файла)
 # - index_save_to_local: при "build" сохранить построенный индекс
-USE_LOCAL_EMBED = False      # True -> грузить локальную копию модели эмбеддера
+USE_LOCAL_EMBED = True      # True -> грузить локальную копию модели эмбеддера
 SAVE_EMBED_LOCAL = False     # True -> при скачивании с HF сохранить модель локально
-USE_LOCAL_INDEX = False      # True -> загрузить индекс из INDEX_NAME
+USE_LOCAL_INDEX = True      # True -> загрузить индекс из INDEX_NAME
 SAVE_INDEX_LOCAL = False     # True -> при построении сохранить индекс в INDEX_NAME
 
 
