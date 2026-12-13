@@ -60,6 +60,7 @@ cover/
 
 # VSCode
 #.vscode/
+.vscode/ai_engineer_preproject.code-workspace
 .history/
 
 # MCP / FastMCP
